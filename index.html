@@ -25,6 +25,23 @@
           </p>
         </div>
 
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>My Carousels</h2>
+            <span id="posts-count">0 saved</span>
+          </div>
+          <div class="post-actions" style="margin-bottom: 12px; display: flex; gap: 8px;">
+            <input id="post-name-input" class="field-control" type="text" placeholder="Post name..." style="flex: 1;" />
+            <button id="save-post-btn" class="button button-secondary">Save</button>
+          </div>
+          <div id="posts-list" class="slide-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px;">
+            <!-- Posts will be listed here -->
+          </div>
+          <div style="margin-top: 8px;">
+            <button id="new-carousel-btn" class="button button-secondary" style="width: 100%;">+ New Carousel</button>
+          </div>
+        </div>
+
         <div class="panel-section" data-mode-section="text">
           <div class="section-head">
             <h2>Template</h2>
@@ -38,14 +55,6 @@
             <button type="button" class="template-chip" data-template="quote">
               <span class="template-chip-name">Quote</span>
               <span class="template-chip-meta">Dark · centered</span>
-            </button>
-            <button type="button" class="template-chip" data-template="statement">
-              <span class="template-chip-name">Statement</span>
-              <span class="template-chip-meta">Heavy sans</span>
-            </button>
-            <button type="button" class="template-chip" data-template="editorial">
-              <span class="template-chip-name">Editorial</span>
-              <span class="template-chip-meta">Cream · framed</span>
             </button>
           </div>
         </div>

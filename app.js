@@ -52,10 +52,110 @@ const fontSizeValue = document.getElementById("font-size-value");
 const headerLeftInput = document.getElementById("header-left-input");
 const headerRightInput = document.getElementById("header-right-input");
 
-const { loadState, saveState } = createPersistence({
+const { loadState, saveState, listPosts, loadPost, createPost, savePost, deletePost, serializeState, applySavedState } = createPersistence({
   state,
   templates: TEMPLATES,
 });
+
+let currentPostId = null;
+const postsListContainer = document.getElementById("posts-list");
+const postsCountLabel = document.getElementById("posts-count");
+const postNameInput = document.getElementById("post-name-input");
+const savePostBtn = document.getElementById("save-post-btn");
+const newCarouselBtn = document.getElementById("new-carousel-btn");
+
+async function refreshPostsList() {
+  const posts = await listPosts();
+  postsCountLabel.textContent = `${posts.length} saved`;
+  postsListContainer.innerHTML = "";
+  
+  posts.forEach(post => {
+    const item = document.createElement("div");
+    item.className = "slide-item" + (currentPostId === post.id ? " is-active" : "");
+    item.style.padding = "8px";
+    item.style.cursor = "pointer";
+    item.style.display = "flex";
+    item.style.justifyContent = "space-between";
+    item.style.alignItems = "center";
+    
+    const label = document.createElement("span");
+    label.textContent = post.name || `Post ${post.id}`;
+    label.style.flex = "1";
+    label.onclick = () => handleLoadPost(post.id, post.name);
+    
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "×";
+    deleteBtn.style.background = "none";
+    deleteBtn.style.border = "none";
+    deleteBtn.style.color = "var(--text-muted)";
+    deleteBtn.style.fontSize = "18px";
+    deleteBtn.style.cursor = "pointer";
+    deleteBtn.style.padding = "0 4px";
+    deleteBtn.onclick = (e) => {
+      e.stopPropagation();
+      handleDeletePost(post.id);
+    };
+
+    item.appendChild(label);
+    item.appendChild(deleteBtn);
+    postsListContainer.appendChild(item);
+  });
+}
+
+async function handleSavePost() {
+  const name = postNameInput.value.trim() || "Untitled Carousel";
+  const data = serializeState();
+  
+  if (currentPostId) {
+    await savePost(currentPostId, name, data);
+  } else {
+    const res = await createPost(name, data);
+    currentPostId = res.id;
+  }
+  
+  await refreshPostsList();
+  render();
+}
+
+async function handleLoadPost(id, name) {
+  try {
+    const saved = await loadPost(id);
+    if (saved) {
+      applySavedState(saved);
+      currentPostId = id;
+      postNameInput.value = name;
+      render();
+      refreshPostsList();
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load post");
+  }
+}
+
+async function handleDeletePost(id) {
+  if (!confirm("Are you sure you want to delete this post?")) return;
+  await deletePost(id);
+  if (currentPostId === id) {
+    currentPostId = null;
+    postNameInput.value = "";
+  }
+  await refreshPostsList();
+}
+
+function handleNewCarousel() {
+  const defaultState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  state.username = defaultState.username;
+  state.theme = defaultState.theme;
+  state.textOnly = defaultState.textOnly;
+  currentPostId = null;
+  postNameInput.value = "";
+  render();
+  refreshPostsList();
+}
+
+savePostBtn.onclick = handleSavePost;
+newCarouselBtn.onclick = handleNewCarousel;
 
 function currentSvg(index, options = {}) {
   return createTextSvg({
@@ -218,4 +318,7 @@ attachUiHandlers({
   usernameInput,
 });
 
-loadState().then(() => render());
+loadState().then(() => {
+  render();
+  refreshPostsList();
+});

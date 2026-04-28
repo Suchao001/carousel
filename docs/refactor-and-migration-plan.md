@@ -34,7 +34,7 @@ Migrating now would likely move unstable behavior into a new stack without reduc
 
 ### Backend
 
-- `server.js` is acceptable for a small local tool
+- `server.cjs` is acceptable for a small local tool
 - state persistence stores a raw JSON blob in SQLite
 - there is no schema validation for saved state
 
@@ -117,7 +117,7 @@ src/
     text.js
 index.html
 styles.css
-server.js
+server.cjs
 ```
 
 Refactor sequence:
