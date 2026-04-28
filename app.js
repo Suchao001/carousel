@@ -15,6 +15,7 @@ import {
   renderTextEditor as renderTextEditorUi,
 } from "./src/render/ui.js";
 import { createPersistence } from "./src/services/persistence.js";
+import { journeySlidesToClipboardText, textSlidesToClipboardText } from "./src/utils/plain-text.js";
 
 const state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 
@@ -198,26 +199,10 @@ function syncModeButtons() {
 
 function slideTextSnapshot() {
   if (state.mode === "text") {
-    return state.textOnly.slides
-      .slice(0, state.textOnly.pages)
-      .map((slide, index) => {
-        const plain = (slide.html || "")
-          .replace(/<br\s*\/?>/gi, "\n")
-          .replace(/<[^>]+>/g, "")
-          .trim();
-        return `— Page ${index + 1} —\n${plain}`;
-      })
-      .join("\n\n");
+    return textSlidesToClipboardText(state.textOnly);
   }
 
-  return state.slides
-    .map((slide, index) => [
-      `— ${String(index + 1).padStart(2, "0")} / ${slide.chapter} —`,
-      slide.title,
-      slide.body,
-      slide.footer,
-    ].join("\n"))
-    .join("\n\n");
+  return journeySlidesToClipboardText(state.slides);
 }
 
 function render() {
