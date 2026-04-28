@@ -1,0 +1,13 @@
+{
+  "name": "journey-notes-carousel",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.9.0",
+    "jszip": "^3.10.1"
+  }
+}

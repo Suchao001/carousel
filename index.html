@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Journey Notes Carousel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Mitr:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="panel panel-sidebar">
+        <div class="panel-section">
+          <p class="eyebrow">Carousel Composer</p>
+          <h1>Minimal carousel composer</h1>
+          <p class="panel-copy">
+            Quiet layouts for reflective posts. Pick a mode, edit the notes,
+            and export each slide as PNG. Thai &amp; English supported.
+          </p>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Mode</h2>
+            <span>1080 x 1350</span>
+          </div>
+          <div id="mode-tabs" class="mode-tabs">
+            <button type="button" class="mode-tab" data-mode="journey">
+              Journey Notes
+            </button>
+            <button type="button" class="mode-tab" data-mode="text">
+              Text Only
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section" data-mode-section="journey">
+          <div class="section-head">
+            <h2>Format</h2>
+            <span id="journey-format-meta">5 pages</span>
+          </div>
+          <form id="format-form" class="format-form">
+            <label class="field">
+              <span class="field-label">Pages</span>
+              <input
+                id="page-count-input"
+                class="field-control"
+                type="number"
+                min="1"
+                max="20"
+                value="5"
+              />
+            </label>
+            <button class="button button-secondary" type="submit">
+              Apply pages
+            </button>
+          </form>
+        </div>
+
+        <div class="panel-section" data-mode-section="text">
+          <div class="section-head">
+            <h2>Template</h2>
+            <span id="text-template-meta">Quiet</span>
+          </div>
+          <div id="template-grid" class="template-grid">
+            <button type="button" class="template-chip" data-template="quiet">
+              <span class="template-chip-name">Quiet</span>
+              <span class="template-chip-meta">Serif · left</span>
+            </button>
+            <button type="button" class="template-chip" data-template="quote">
+              <span class="template-chip-name">Quote</span>
+              <span class="template-chip-meta">Dark · centered</span>
+            </button>
+            <button type="button" class="template-chip" data-template="statement">
+              <span class="template-chip-name">Statement</span>
+              <span class="template-chip-meta">Heavy sans</span>
+            </button>
+            <button type="button" class="template-chip" data-template="editorial">
+              <span class="template-chip-name">Editorial</span>
+              <span class="template-chip-meta">Cream · framed</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section" data-mode-section="text">
+          <div class="section-head">
+            <h2>Pages</h2>
+            <span id="text-pages-meta">1 page</span>
+          </div>
+          <div id="text-pages-toggle" class="page-toggle">
+            <button type="button" class="page-toggle-btn" data-pages="1">
+              1 page
+            </button>
+            <button type="button" class="page-toggle-btn" data-pages="2">
+              2 pages
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <form class="format-form">
+            <label class="field">
+              <span class="field-label">Username</span>
+              <input
+                id="username-input"
+                class="field-control"
+                type="text"
+                placeholder="@username"
+              />
+            </label>
+          </form>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Slides</h2>
+            <span id="slide-count">0 / 0</span>
+          </div>
+          <div id="slide-list" class="slide-list"></div>
+        </div>
+
+        <div class="panel-section action-row">
+          <button id="download-current" class="button button-primary">
+            Download current
+          </button>
+          <button id="download-all" class="button button-secondary">
+            Download all
+          </button>
+          <button id="copy-all" class="button button-secondary">
+            Copy all to clipboard
+          </button>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <div class="stage-frame">
+          <div class="stage-meta">
+            <p class="eyebrow">Preview</p>
+            <p id="slide-type-label" class="slide-type-label"></p>
+          </div>
+          <div class="stage-preview">
+            <div id="slide-canvas" class="slide-canvas"></div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="panel panel-editor">
+        <div class="panel-section" data-mode-section="journey">
+          <div class="section-head">
+            <h2>Content</h2>
+            <span id="theme-label">Theme</span>
+          </div>
+          <form id="editor-form" class="editor-form"></form>
+        </div>
+
+        <div class="panel-section" data-mode-section="text">
+          <div class="section-head">
+            <h2>Text</h2>
+            <span id="text-page-label">Page 1</span>
+          </div>
+          <div class="text-toolbar">
+            <button id="format-bold" class="format-btn" type="button" title="Bold (Cmd/Ctrl+B)">
+              <strong>B</strong>
+            </button>
+            <button id="format-italic" class="format-btn" type="button" title="Italic (Cmd/Ctrl+I)">
+              <em>I</em>
+            </button>
+            <button id="format-clear" class="format-btn format-btn-text" type="button" title="Clear formatting">
+              clear
+            </button>
+            <span class="toolbar-divider"></span>
+            <label class="size-control">
+              <span class="size-control-label">Size</span>
+              <input
+                id="font-size-slider"
+                type="range"
+                min="24"
+                max="140"
+                step="2"
+                value="60"
+              />
+              <span id="font-size-value" class="size-control-value">auto</span>
+            </label>
+            <button id="font-size-auto" class="format-btn format-btn-text" type="button" title="Clear size on selection">
+              auto
+            </button>
+            <select id="font-family-select" class="font-family-select" title="Font family for selected text">
+              <option value="">Family…</option>
+              <option value="serif">Serif</option>
+              <option value="sans">Sans</option>
+              <option value="mono">Mono</option>
+              <option value="display">Display</option>
+              <option value="modern">Modern</option>
+            </select>
+          </div>
+
+          <div class="header-fields">
+            <label class="field field-compact">
+              <span class="field-label">Header left</span>
+              <input
+                id="header-left-input"
+                class="field-control field-control-compact"
+                type="text"
+                placeholder="PAGE 01 / 02"
+              />
+            </label>
+            <label class="field field-compact">
+              <span class="field-label">Header right</span>
+              <input
+                id="header-right-input"
+                class="field-control field-control-compact"
+                type="text"
+                placeholder="QUIET"
+              />
+            </label>
+          </div>
+
+          <div
+            id="text-editor"
+            class="text-editor"
+            contenteditable="true"
+            spellcheck="false"
+            data-placeholder="พิมพ์ข้อความที่นี่... · type your text here"
+          ></div>
+          <div id="text-page-tabs" class="text-page-tabs"></div>
+        </div>
+      </aside>
+    </div>
+
+    <template id="slide-item-template">
+      <button class="slide-item" type="button">
+        <span class="slide-item-index"></span>
+        <span class="slide-item-body">
+          <span class="slide-item-title"></span>
+          <span class="slide-item-meta"></span>
+        </span>
+      </button>
+    </template>
+
+    <template id="field-template">
+      <label class="field">
+        <span class="field-label"></span>
+        <textarea class="field-input" rows="3"></textarea>
+      </label>
+    </template>
+
+    <script src="/node_modules/jszip/dist/jszip.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
