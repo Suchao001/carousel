@@ -1,37 +1,11 @@
 import { TEMPLATES } from "../config/templates.js";
 import { defaultHeaderLeft, defaultHeaderRight } from "../config/defaults.js";
 import { escapeXml } from "../utils/escape-xml.js";
-
-export function htmlToInlineXhtml(html) {
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = html || "";
-
-  const tagMap = { STRONG: "b", EM: "i", B: "b", I: "i" };
-
-  const transform = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      return escapeXml(node.nodeValue);
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return "";
-    const inner = Array.from(node.childNodes).map(transform).join("");
-    const tag = node.tagName;
-    if (tag === "BR") return "<br/>";
-    if (tag === "DIV" || tag === "P") return inner ? inner + "<br/>" : "<br/>";
-    if (tag === "SPAN") {
-      const style = node.getAttribute("style");
-      if (style) return `<span style="${escapeXml(style)}">${inner}</span>`;
-      return inner;
-    }
-    const mapped = tagMap[tag];
-    if (mapped) return `<${mapped}>${inner}</${mapped}>`;
-    return inner;
-  };
-
-  return Array.from(wrapper.childNodes).map(transform).join("");
-}
+import { markdownToInlineXhtml, markdownToPlainText } from "../utils/markdown.js";
+import { renderMarkdownAsSvg } from "./markdown-to-svg.js";
 
 export function autoFitFontSize(template, html) {
-  const plain = (html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const plain = markdownToPlainText(html).replace(/\s+/g, " ").trim();
   const len = plain.length;
   const base = template.fontSize;
   if (len <= 60) return base;
@@ -46,10 +20,18 @@ function effectiveFontSize(slide, template) {
   return autoFitFontSize(template, slide.html);
 }
 
-export function createTextSvg({ slide, pageIndex, templateKey, totalPages, username }) {
+function allowFirstBlockOverflow(html, offset) {
+  if (!html || offset <= 0) return html;
+  return html.replace(
+    /^\s*(<div\b[\s\S]*?<\/div>)/,
+    `<div style="transform: translateY(-${offset}px); transform-origin: top left; margin-bottom: -${offset}px;">$1</div>`,
+  );
+}
+
+export function createTextSvg({ slide, pageIndex, templateKey, totalPages, username, exportSafe = false }) {
   const template = TEMPLATES[templateKey] || TEMPLATES.quiet;
-  const inlineHtml = htmlToInlineXhtml(slide.html || "");
   const fontSize = effectiveFontSize(slide, template);
+  const contentInsetTop = Math.max(18, Math.round(fontSize * 0.22));
 
   const padX = template.padding.x;
   const padY = template.padding.y;
@@ -83,6 +65,26 @@ export function createTextSvg({ slide, pageIndex, templateKey, totalPages, usern
 
   const letterSpacing = template.letterSpacing ? `letter-spacing: ${template.letterSpacing};` : "";
 
+  const inlineHtml = allowFirstBlockOverflow(
+    markdownToInlineXhtml(slide.html || "", { baseFontSize: fontSize, blockSizes: slide.blockSizes || {} }),
+    contentInsetTop,
+  );
+
+  const exportTextMarkup = renderMarkdownAsSvg(slide.html || "", {
+    x: padX,
+    y: padY + contentInsetTop,
+    width: innerWidth,
+    height: innerHeight - contentInsetTop,
+    align: template.align,
+    fontFamily: template.fontFamily,
+    fontSize,
+    lineHeight: template.lineHeight,
+    fontWeight: template.fontWeight,
+    color: template.fg,
+    letterSpacing: template.letterSpacing || null,
+    blockSizes: slide.blockSizes || {},
+  });
+
   const contentDiv = `
     <div xmlns="http://www.w3.org/1999/xhtml" style="
       width: ${innerWidth}px;
@@ -99,10 +101,17 @@ export function createTextSvg({ slide, pageIndex, templateKey, totalPages, usern
       color: ${template.fg};
       ${letterSpacing}
       box-sizing: border-box;
+      padding-top: ${contentInsetTop}px;
       overflow: hidden;
       word-wrap: break-word;
     ">${inlineHtml || '<span style="opacity:0.35">Empty page</span>'}</div>
   `;
+
+  const contentMarkup = exportSafe
+    ? exportTextMarkup || `<text x="${padX}" y="${padY + contentInsetTop + fontSize}" fill="${template.fg}" font-family="${template.fontFamily}" font-size="${fontSize}" opacity="0.35">Empty page</text>`
+    : `<foreignObject x="${padX}" y="${padY}" width="${innerWidth}" height="${innerHeight}">
+        ${contentDiv}
+      </foreignObject>`;
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" role="img">
@@ -115,9 +124,7 @@ export function createTextSvg({ slide, pageIndex, templateKey, totalPages, usern
       ${accentBar}
       ${quoteMark}
 
-      <foreignObject x="${padX}" y="${padY}" width="${innerWidth}" height="${innerHeight}">
-        ${contentDiv}
-      </foreignObject>
+      ${contentMarkup}
 
       <text x="${padX}" y="1230" fill="${template.muted}" font-family="'IBM Plex Mono', 'IBM Plex Sans Thai', monospace" font-size="19" letter-spacing="2">${safeUsername}</text>
       ${swipe}

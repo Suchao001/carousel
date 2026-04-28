@@ -8,15 +8,12 @@ export function attachUiHandlers({
   getCurrentDownloadFileName,
   getZipFileName,
   jsZip,
-  modeTabs,
-  pageCountInput,
   pageToggle,
   render,
-  renderPreview,
-  resizeSlides,
   saveState,
   slideTextSnapshot,
   state,
+  textPageCountInput,
   svgToPngDataUrl,
   templateGrid,
   templates,
@@ -24,8 +21,30 @@ export function attachUiHandlers({
   triggerDownload,
   usernameInput,
 }) {
+  function makeEmptyTextSlide() {
+    return {
+      html: "",
+      headerLeft: "",
+      headerRight: "",
+      fontSize: null,
+      blockSizes: { h1: null, h2: null, h3: null, p: null },
+    };
+  }
+
+  function resizeTextPages(targetCount) {
+    const nextCount = Math.max(1, Math.min(20, targetCount));
+    state.textOnly.pages = nextCount;
+
+    while (state.textOnly.slides.length < nextCount) {
+      state.textOnly.slides.push(makeEmptyTextSlide());
+    }
+
+    state.textOnly.slides = state.textOnly.slides.slice(0, nextCount);
+    if (state.textOnly.activePage >= nextCount) state.textOnly.activePage = nextCount - 1;
+  }
+
   async function downloadSlide(index) {
-    const svgMarkup = currentSvg(index);
+    const svgMarkup = currentSvg(index, { exportSafe: true });
     const dataUrl = await svgToPngDataUrl(svgMarkup);
     triggerDownload(dataUrl, getCurrentDownloadFileName(index));
   }
@@ -75,23 +94,8 @@ export function attachUiHandlers({
 
   usernameInput.addEventListener("input", () => {
     state.username = usernameInput.value;
-    renderPreview();
+    render();
     saveState();
-  });
-
-  pageCountInput.form?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    resizeSlides(Number(pageCountInput.value || state.slides.length));
-    render();
-  });
-
-  modeTabs.addEventListener("click", (event) => {
-    const btn = event.target.closest(".mode-tab");
-    if (!btn) return;
-    const mode = btn.dataset.mode;
-    if (mode !== "journey" && mode !== "text") return;
-    state.mode = mode;
-    render();
   });
 
   templateGrid.addEventListener("click", (event) => {
@@ -101,18 +105,13 @@ export function attachUiHandlers({
     if (!templates[template]) return;
     state.textOnly.template = template;
     render();
+    saveState();
   });
 
-  pageToggle.addEventListener("click", (event) => {
-    const btn = event.target.closest(".page-toggle-btn");
-    if (!btn) return;
-    const pages = Number(btn.dataset.pages);
-    if (pages !== 1 && pages !== 2) return;
-    state.textOnly.pages = pages;
-    if (state.textOnly.activePage >= pages) state.textOnly.activePage = pages - 1;
-    if (!state.textOnly.slides[1]) {
-      state.textOnly.slides[1] = { html: "", headerLeft: "", headerRight: "", fontSize: null };
-    }
+  pageToggle.addEventListener("submit", (event) => {
+    event.preventDefault();
+    resizeTextPages(Number(textPageCountInput?.value || state.textOnly.pages));
     render();
+    saveState();
   });
 }

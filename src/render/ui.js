@@ -1,4 +1,5 @@
 import { defaultHeaderLeft, defaultHeaderRight } from "../config/defaults.js";
+import { markdownToPlainText } from "../utils/markdown.js";
 
 export function renderSlideList({
   activeIndex,
@@ -19,16 +20,10 @@ export function renderSlideList({
     node.classList.toggle("is-active", index === active);
     node.querySelector(".slide-item-index").textContent = String(index + 1).padStart(2, "0");
 
-    if (state.mode === "text") {
-      const slide = state.textOnly.slides[index];
-      const plain = (slide?.html || "").replace(/<[^>]+>/g, "").trim();
-      node.querySelector(".slide-item-title").textContent = plain.slice(0, 56) || `Page ${index + 1}`;
-      node.querySelector(".slide-item-meta").textContent = templates[state.textOnly.template].name;
-    } else {
-      const slide = state.slides[index];
-      node.querySelector(".slide-item-title").textContent = slide.title;
-      node.querySelector(".slide-item-meta").textContent = slide.type;
-    }
+    const slide = state.textOnly.slides[index];
+    const plain = markdownToPlainText(slide?.html || "");
+    node.querySelector(".slide-item-title").textContent = plain.slice(0, 56) || `Page ${index + 1}`;
+    node.querySelector(".slide-item-meta").textContent = templates[state.textOnly.template].name;
 
     node.addEventListener("click", () => onSelect(index));
     slideList.appendChild(node);
@@ -37,36 +32,15 @@ export function renderSlideList({
   slideCount.textContent = `${active + 1} / ${total}`;
 }
 
-export function renderJourneyEditor({
-  editorForm,
-  fieldConfig,
-  onInput,
-  state,
-  template,
-}) {
-  editorForm.innerHTML = "";
-  const slide = state.slides[state.activeSlide];
-
-  fieldConfig.forEach(([key, label]) => {
-    const node = template.content.firstElementChild.cloneNode(true);
-    const input = node.querySelector(".field-input");
-    node.querySelector(".field-label").textContent = label;
-    input.value = slide[key];
-    input.rows = key === "body" ? 5 : 2;
-    input.addEventListener("input", (event) => onInput({ event, key, slide }));
-    editorForm.appendChild(node);
-  });
-}
-
 export function renderTextEditor({
   autoFitFontSize,
+  blockSizeInputs,
   fontFamilySelect,
   fontSizeSlider,
   fontSizeValue,
   headerLeftInput,
   headerRightInput,
   onPageSelect,
-  selection,
   state,
   templates,
   textEditor,
@@ -76,16 +50,23 @@ export function renderTextEditor({
   const slide = state.textOnly.slides[state.textOnly.activePage];
   const selectedTemplate = templates[state.textOnly.template];
 
-  textEditor.innerHTML = slide?.html || "";
+  textEditor.value = slide?.html || "";
   textEditor.style.fontFamily = selectedTemplate.fontFamily;
 
-  const baseSize = autoFitFontSize(selectedTemplate, slide.html);
-  fontSizeSlider.value = String(baseSize);
-  fontSizeValue.textContent = `${baseSize}px`;
-  fontSizeValue.classList.remove("is-auto");
+  const effectivePageSize =
+    typeof slide.fontSize === "number" && slide.fontSize > 0
+      ? slide.fontSize
+      : autoFitFontSize(selectedTemplate, slide.html);
+  fontSizeSlider.value = String(effectivePageSize);
+  fontSizeValue.textContent = `${effectivePageSize}px`;
+  fontSizeValue.classList.toggle("is-auto", !(typeof slide.fontSize === "number" && slide.fontSize > 0));
   if (fontFamilySelect) fontFamilySelect.value = "";
-  selection.clearSavedSelection();
-
+  if (blockSizeInputs) {
+    blockSizeInputs.h1.value = slide.blockSizes?.h1 ?? "";
+    blockSizeInputs.h2.value = slide.blockSizes?.h2 ?? "";
+    blockSizeInputs.h3.value = slide.blockSizes?.h3 ?? "";
+    blockSizeInputs.p.value = slide.blockSizes?.p ?? "";
+  }
   headerLeftInput.value = slide.headerLeft || "";
   headerLeftInput.placeholder = defaultHeaderLeft(state.textOnly.activePage, state.textOnly.pages);
   headerRightInput.value = slide.headerRight || "";
@@ -117,12 +98,7 @@ export function renderPreview({
   const index = activeIndex();
   slideCanvas.innerHTML = currentSvg(index);
 
-  if (state.mode === "text") {
-    const selectedTemplate = templates[state.textOnly.template];
-    slideTypeLabel.textContent = `${selectedTemplate.name} · Page ${index + 1}`;
-    themeLabel.textContent = selectedTemplate.name;
-  } else {
-    slideTypeLabel.textContent = state.slides[index].type;
-    themeLabel.textContent = state.theme;
-  }
+  const selectedTemplate = templates[state.textOnly.template];
+  slideTypeLabel.textContent = `${selectedTemplate.name} · Page ${index + 1}`;
+  if (themeLabel) themeLabel.textContent = selectedTemplate.name;
 }

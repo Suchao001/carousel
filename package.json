@@ -2,9 +2,10 @@
   "name": "journey-notes-carousel",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "node server.js",
-    "start": "node server.js",
+    "dev": "node server.cjs",
+    "start": "node server.cjs",
     "test": "node --test test/**/*.test.mjs"
   },
   "dependencies": {

@@ -1,21 +1,18 @@
 import { attachUiHandlers } from "./src/app/ui-handlers.js";
-import { DEFAULT_STATE, FIELD_CONFIG, makeDefaultSlide } from "./src/config/defaults.js";
-import { createSelectionManager } from "./src/editor/selection.js";
-import { sanitizeHtml } from "./src/editor/sanitize.js";
+import { DEFAULT_STATE } from "./src/config/defaults.js";
 import { attachTextEditorHandlers } from "./src/editor/text-handlers.js";
 import { svgToPngDataUrl, triggerDownload } from "./src/export/png.js";
 import { exportSlidesZip } from "./src/export/zip.js";
 import { FONT_FAMILIES, TEMPLATES } from "./src/config/templates.js";
-import { createJourneySvg } from "./src/render/journey-svg.js";
 import { autoFitFontSize, createTextSvg } from "./src/render/text-svg.js";
 import {
-  renderJourneyEditor as renderJourneyEditorUi,
   renderPreview as renderPreviewUi,
   renderSlideList as renderSlideListUi,
   renderTextEditor as renderTextEditorUi,
 } from "./src/render/ui.js";
 import { createPersistence } from "./src/services/persistence.js";
-import { journeySlidesToClipboardText, textSlidesToClipboardText } from "./src/utils/plain-text.js";
+import { normalizeMarkdown } from "./src/utils/markdown.js";
+import { textSlidesToClipboardText } from "./src/utils/plain-text.js";
 
 const state = JSON.parse(JSON.stringify(DEFAULT_STATE));
 
@@ -23,94 +20,67 @@ const appShell = document.querySelector(".app-shell");
 const usernameInput = document.getElementById("username-input");
 const slideList = document.getElementById("slide-list");
 const slideCount = document.getElementById("slide-count");
-const editorForm = document.getElementById("editor-form");
 const slideCanvas = document.getElementById("slide-canvas");
 const slideTypeLabel = document.getElementById("slide-type-label");
 const themeLabel = document.getElementById("theme-label");
 const downloadCurrentButton = document.getElementById("download-current");
 const downloadAllButton = document.getElementById("download-all");
 const copyAllButton = document.getElementById("copy-all");
-const pageCountInput = document.getElementById("page-count-input");
-const journeyFormatMeta = document.getElementById("journey-format-meta");
-const modeTabs = document.getElementById("mode-tabs");
 const templateGrid = document.getElementById("template-grid");
 const templateMeta = document.getElementById("text-template-meta");
 const pageToggle = document.getElementById("text-pages-toggle");
+const textPageCountInput = document.getElementById("text-page-count-input");
 const pagesMeta = document.getElementById("text-pages-meta");
 const textEditor = document.getElementById("text-editor");
 const textPageTabs = document.getElementById("text-page-tabs");
 const textPageLabel = document.getElementById("text-page-label");
+const formatH1Btn = document.getElementById("format-h1");
+const formatH2Btn = document.getElementById("format-h2");
+const formatH3Btn = document.getElementById("format-h3");
+const formatParagraphBtn = document.getElementById("format-paragraph");
+const formatCenterBtn = document.getElementById("format-center");
 const formatBoldBtn = document.getElementById("format-bold");
 const formatItalicBtn = document.getElementById("format-italic");
 const formatClearBtn = document.getElementById("format-clear");
+const fontFamilySelect = document.getElementById("font-family-select");
+const blockSizeH1Input = document.getElementById("block-size-h1");
+const blockSizeH2Input = document.getElementById("block-size-h2");
+const blockSizeH3Input = document.getElementById("block-size-h3");
+const blockSizePInput = document.getElementById("block-size-p");
 const fontSizeSlider = document.getElementById("font-size-slider");
 const fontSizeValue = document.getElementById("font-size-value");
-const fontSizeAutoBtn = document.getElementById("font-size-auto");
-const fontFamilySelect = document.getElementById("font-family-select");
 const headerLeftInput = document.getElementById("header-left-input");
 const headerRightInput = document.getElementById("header-right-input");
 
-const selection = createSelectionManager(textEditor);
 const { loadState, saveState } = createPersistence({
-  sanitizeHtml,
   state,
   templates: TEMPLATES,
 });
 
-function resizeSlides(targetCount) {
-  const nextCount = Math.max(1, Math.min(20, targetCount));
-  const slides = state.slides.slice(0, nextCount);
-
-  while (slides.length < nextCount) {
-    slides.push(makeDefaultSlide(slides.length, nextCount));
-  }
-
-  slides.forEach((slide, index) => {
-    slide.progress = `${String(index + 1).padStart(2, "0")} / ${String(nextCount).padStart(2, "0")}`;
-    if (!slide.chapter) {
-      slide.chapter = `Page ${String(index + 1).padStart(2, "0")}`;
-    }
-  });
-
-  state.slides = slides;
-  state.activeSlide = Math.min(state.activeSlide, slides.length - 1);
-}
-
-function currentSvg(index) {
-  if (state.mode === "text") {
-    return createTextSvg({
-      slide: state.textOnly.slides[index],
-      pageIndex: index,
-      templateKey: state.textOnly.template,
-      totalPages: state.textOnly.pages,
-      username: state.username,
-    });
-  }
-  return createJourneySvg({
-    slide: state.slides[index],
-    slideIndex: index,
-    totalSlides: state.slides.length,
+function currentSvg(index, options = {}) {
+  return createTextSvg({
+    slide: state.textOnly.slides[index],
+    pageIndex: index,
+    templateKey: state.textOnly.template,
+    totalPages: state.textOnly.pages,
     username: state.username,
+    exportSafe: options.exportSafe === true,
   });
 }
 
 function activeIndex() {
-  return state.mode === "text" ? state.textOnly.activePage : state.activeSlide;
+  return state.textOnly.activePage;
 }
 
 function totalSlides() {
-  return state.mode === "text" ? state.textOnly.pages : state.slides.length;
+  return state.textOnly.pages;
 }
 
 function renderSlideList() {
   renderSlideListUi({
     activeIndex,
     onSelect: (index) => {
-      if (state.mode === "text") {
-        state.textOnly.activePage = index;
-      } else {
-        state.activeSlide = index;
-      }
+      state.textOnly.activePage = index;
       render();
     },
     slideCount,
@@ -122,27 +92,18 @@ function renderSlideList() {
   });
 }
 
-function renderJourneyEditor() {
-  renderJourneyEditorUi({
-    editorForm,
-    fieldConfig: FIELD_CONFIG,
-    onInput: ({ event, key, slide }) => {
-      slide[key] = event.target.value;
-      renderPreview();
-      renderSlideList();
-      saveState();
-    },
-    state,
-    template: document.getElementById("field-template"),
-  });
-}
-
 let suppressEditorInput = false;
 
 function renderTextEditor() {
   suppressEditorInput = true;
   renderTextEditorUi({
     autoFitFontSize,
+    blockSizeInputs: {
+      h1: blockSizeH1Input,
+      h2: blockSizeH2Input,
+      h3: blockSizeH3Input,
+      p: blockSizePInput,
+    },
     fontFamilySelect,
     fontSizeSlider,
     fontSizeValue,
@@ -152,7 +113,6 @@ function renderTextEditor() {
       state.textOnly.activePage = index;
       render();
     },
-    selection,
     state,
     templates: TEMPLATES,
     textEditor,
@@ -175,75 +135,60 @@ function renderPreview() {
 }
 
 function syncModeButtons() {
-  appShell.classList.toggle("mode-journey", state.mode === "journey");
-  appShell.classList.toggle("mode-text", state.mode === "text");
-
-  for (const btn of modeTabs.querySelectorAll(".mode-tab")) {
-    btn.classList.toggle("is-active", btn.dataset.mode === state.mode);
-  }
-
   for (const chip of templateGrid.querySelectorAll(".template-chip")) {
     chip.classList.toggle("is-active", chip.dataset.template === state.textOnly.template);
   }
   templateMeta.textContent = TEMPLATES[state.textOnly.template].name;
-
-  for (const btn of pageToggle.querySelectorAll(".page-toggle-btn")) {
-    btn.classList.toggle("is-active", Number(btn.dataset.pages) === state.textOnly.pages);
-  }
+  if (textPageCountInput) textPageCountInput.value = String(state.textOnly.pages);
   pagesMeta.textContent = `${state.textOnly.pages} ${state.textOnly.pages === 1 ? "page" : "pages"}`;
-
-  if (journeyFormatMeta) {
-    journeyFormatMeta.textContent = `${state.slides.length} pages`;
-  }
 }
 
 function slideTextSnapshot() {
-  if (state.mode === "text") {
-    return textSlidesToClipboardText(state.textOnly);
-  }
-
-  return journeySlidesToClipboardText(state.slides);
+  return textSlidesToClipboardText(state.textOnly);
 }
 
 function render() {
   syncModeButtons();
-  pageCountInput.value = state.slides.length;
   usernameInput.value = state.username;
 
   renderSlideList();
-  if (state.mode === "journey") {
-    renderJourneyEditor();
-  } else {
-    renderTextEditor();
-  }
+  renderTextEditor();
   renderPreview();
   saveState();
 }
 
 function commitTextEdit() {
   const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.html = sanitizeHtml(textEditor.innerHTML);
+  slide.html = normalizeMarkdown(textEditor.value);
   renderPreview();
   saveState();
 }
 
 attachTextEditorHandlers({
-  FONT_FAMILIES,
+  blockSizeInputs: {
+    h1: blockSizeH1Input,
+    h2: blockSizeH2Input,
+    h3: blockSizeH3Input,
+    p: blockSizePInput,
+  },
   commitTextEdit,
+  FONT_FAMILIES,
   fontFamilySelect,
-  fontSizeAutoBtn,
   fontSizeSlider,
   fontSizeValue,
   formatBoldBtn,
   formatClearBtn,
+  formatCenterBtn,
+  formatH1Btn,
+  formatH2Btn,
+  formatH3Btn,
   formatItalicBtn,
+  formatParagraphBtn,
   headerLeftInput,
   headerRightInput,
   renderPreview,
   renderSlideList,
-  sanitizeHtml,
   saveState,
-  selection,
   state,
   suppressEditorInputRef: () => suppressEditorInput,
   textEditor,
@@ -256,18 +201,12 @@ attachUiHandlers({
   downloadCurrentButton,
   exportSlidesZip,
   getActiveIndex: activeIndex,
-  getCurrentDownloadFileName: (index) => {
-    const prefix = state.mode === "text" ? "carousel-text" : "journey-note";
-    return `${prefix}-${String(index + 1).padStart(2, "0")}.png`;
-  },
-  getZipFileName: () => (state.mode === "text" ? "carousel-text.zip" : "carousel.zip"),
+  getCurrentDownloadFileName: (index) => `carousel-text-${String(index + 1).padStart(2, "0")}.png`,
+  getZipFileName: () => "carousel-text.zip",
   jsZip: JSZip,
-  modeTabs,
-  pageCountInput,
   pageToggle,
+  textPageCountInput,
   render,
-  renderPreview,
-  resizeSlides,
   saveState,
   slideTextSnapshot,
   state,

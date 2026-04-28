@@ -1,6 +1,31 @@
+import { normalizeMarkdown } from "../utils/markdown.js";
+
+function normalizeBlockSizes(value) {
+  return {
+    h1: typeof value?.h1 === "number" ? value.h1 : null,
+    h2: typeof value?.h2 === "number" ? value.h2 : null,
+    h3: typeof value?.h3 === "number" ? value.h3 : null,
+    p: typeof value?.p === "number" ? value.p : null,
+  };
+}
+
+function normalizeTextPageCount(value) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(1, Math.min(20, value));
+}
+
+function makeEmptyTextSlide() {
+  return {
+    html: "",
+    headerLeft: "",
+    headerRight: "",
+    fontSize: null,
+    blockSizes: normalizeBlockSizes(null),
+  };
+}
+
 export function createPersistence({
   delay = 400,
-  sanitizeHtml,
   state,
   templates,
 }) {
@@ -8,11 +33,9 @@ export function createPersistence({
 
   function serializeState() {
     return {
-      mode: state.mode,
+      mode: "text",
       username: state.username,
       theme: state.theme,
-      slides: state.slides,
-      activeSlide: state.activeSlide,
       textOnly: state.textOnly,
     };
   }
@@ -33,24 +56,24 @@ export function createPersistence({
       const res = await fetch("/api/state");
       const saved = await res.json();
       if (!saved) return;
-      if (saved.mode === "text" || saved.mode === "journey") state.mode = saved.mode;
+      state.mode = "text";
       if (saved.username) state.username = saved.username;
       if (saved.theme) state.theme = saved.theme;
-      if (Array.isArray(saved.slides) && saved.slides.length > 0) {
-        state.slides = saved.slides;
-        state.activeSlide = Math.min(saved.activeSlide ?? 0, saved.slides.length - 1);
-      }
       if (saved.textOnly) {
         const textOnly = saved.textOnly;
         if (templates[textOnly.template]) state.textOnly.template = textOnly.template;
-        if (textOnly.pages === 1 || textOnly.pages === 2) state.textOnly.pages = textOnly.pages;
+        state.textOnly.pages = normalizeTextPageCount(Number(textOnly.pages ?? state.textOnly.pages));
         if (Array.isArray(textOnly.slides)) {
-          state.textOnly.slides = [0, 1].map((index) => ({
-            html: sanitizeHtml(textOnly.slides[index]?.html || ""),
+          state.textOnly.slides = Array.from({ length: state.textOnly.pages }, (_, index) => ({
+            ...makeEmptyTextSlide(),
+            html: normalizeMarkdown(textOnly.slides[index]?.html || ""),
             headerLeft: typeof textOnly.slides[index]?.headerLeft === "string" ? textOnly.slides[index].headerLeft : "",
             headerRight: typeof textOnly.slides[index]?.headerRight === "string" ? textOnly.slides[index].headerRight : "",
             fontSize: typeof textOnly.slides[index]?.fontSize === "number" ? textOnly.slides[index].fontSize : null,
+            blockSizes: normalizeBlockSizes(textOnly.slides[index]?.blockSizes),
           }));
+        } else {
+          state.textOnly.slides = Array.from({ length: state.textOnly.pages }, () => makeEmptyTextSlide());
         }
         state.textOnly.activePage = Math.min(textOnly.activePage ?? 0, state.textOnly.pages - 1);
       }

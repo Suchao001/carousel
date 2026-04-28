@@ -4,7 +4,7 @@ export function sanitizeHtml(rawHtml) {
   container.innerHTML = rawHtml;
 
   const allowed = new Set(["B", "STRONG", "I", "EM", "BR", "DIV", "P", "SPAN"]);
-  const allowedSpanStyles = ["font-size", "font-family"];
+  const allowedSpanStyles = ["font-family", "font-size"];
 
   const walk = (node) => {
     const children = Array.from(node.childNodes);

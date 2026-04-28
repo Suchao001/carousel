@@ -41,10 +41,18 @@ function resolveFile(urlPath) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
-    req.on("data", (chunk) => { body += chunk; });
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
     req.on("end", () => resolve(body));
     req.on("error", reject);
   });
+}
+
+function logDebugPayload(payload) {
+  const stamp = new Date().toISOString();
+  console.log(`[carousel-debug] ${stamp}`);
+  console.log(JSON.stringify(payload, null, 2));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -67,6 +75,18 @@ const server = http.createServer(async (req, res) => {
       }
       return;
     }
+  }
+
+  if (requestPath === "/api/debug" && req.method === "POST") {
+    try {
+      const body = await readBody(req);
+      const payload = JSON.parse(body);
+      logDebugPayload(payload);
+      send(res, 200, '{"ok":true}', "application/json; charset=utf-8");
+    } catch {
+      send(res, 400, '{"error":"invalid json"}', "application/json; charset=utf-8");
+    }
+    return;
   }
 
   const filePath = resolveFile(requestPath);

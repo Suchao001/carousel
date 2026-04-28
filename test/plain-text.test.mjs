@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 import {
   htmlToPlainText,
-  journeySlidesToClipboardText,
   textSlidesToClipboardText,
 } from "../src/utils/plain-text.js";
 
@@ -24,20 +23,4 @@ test("textSlidesToClipboardText serializes only active text pages", () => {
   };
 
   assert.equal(textSlidesToClipboardText(textOnly), "— Page 1 —\nOne\nTwo");
-});
-
-test("journeySlidesToClipboardText formats slide metadata and body", () => {
-  const slides = [
-    {
-      chapter: "Chapter 01",
-      title: "Title",
-      body: "Body",
-      footer: "Footer",
-    },
-  ];
-
-  assert.equal(
-    journeySlidesToClipboardText(slides),
-    "— 01 / Chapter 01 —\nTitle\nBody\nFooter",
-  );
 });

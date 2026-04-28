@@ -7,7 +7,7 @@ export const TEMPLATES = {
     fg: "#1A1A2E",
     muted: "#9CA0AE",
     accent: ACCENT,
-    fontFamily: "'Cormorant Garamond', 'Noto Serif Thai', serif",
+    fontFamily: "'Noto Serif Thai', 'Cormorant Garamond', serif",
     fontSize: 60,
     lineHeight: 1.32,
     fontWeight: 500,
@@ -23,7 +23,7 @@ export const TEMPLATES = {
     fg: "#F4ECDD",
     muted: "rgba(244, 236, 221, 0.55)",
     accent: ACCENT,
-    fontFamily: "'Cormorant Garamond', 'Noto Serif Thai', serif",
+    fontFamily: "'Noto Serif Thai', 'Cormorant Garamond', serif",
     fontSize: 64,
     lineHeight: 1.28,
     fontWeight: 500,
@@ -39,7 +39,7 @@ export const TEMPLATES = {
     fg: "#0A0A0A",
     muted: "#7A7A7A",
     accent: ACCENT,
-    fontFamily: "'Manrope', 'Mitr', sans-serif",
+    fontFamily: "'Mitr', 'Sarabun', 'Manrope', 'IBM Plex Sans Thai', sans-serif",
     fontSize: 88,
     lineHeight: 1.08,
     fontWeight: 800,
@@ -69,9 +69,9 @@ export const TEMPLATES = {
 };
 
 export const FONT_FAMILIES = {
-  serif: "'Cormorant Garamond', 'Noto Serif Thai', serif",
-  sans: "'Manrope', 'Sarabun', sans-serif",
-  mono: "'IBM Plex Mono', 'IBM Plex Sans Thai', monospace",
-  display: "'Manrope', 'Mitr', sans-serif",
-  modern: "'Bai Jamjuree', 'IBM Plex Sans Thai', sans-serif",
+  serif: "'Noto Serif Thai', 'Cormorant Garamond', serif",
+  sans: "'Sarabun', 'Manrope', 'IBM Plex Sans Thai', sans-serif",
+  mono: "'IBM Plex Sans Thai', 'IBM Plex Mono', monospace",
+  display: "'Mitr', 'Manrope', 'IBM Plex Sans Thai', sans-serif",
+  modern: "'Bai Jamjuree', 'IBM Plex Sans Thai', 'Sarabun', sans-serif",
 };
