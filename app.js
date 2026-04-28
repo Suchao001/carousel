@@ -1,6 +1,7 @@
 import { DEFAULT_STATE, FIELD_CONFIG, makeDefaultSlide } from "./src/config/defaults.js";
 import { createSelectionManager } from "./src/editor/selection.js";
 import { sanitizeHtml } from "./src/editor/sanitize.js";
+import { attachTextEditorHandlers } from "./src/editor/text-handlers.js";
 import { svgToPngDataUrl, triggerDownload } from "./src/export/png.js";
 import { exportSlidesZip } from "./src/export/zip.js";
 import { FONT_FAMILIES, TEMPLATES } from "./src/config/templates.js";
@@ -322,69 +323,6 @@ pageToggle.addEventListener("click", (event) => {
   render();
 });
 
-textEditor.addEventListener("input", () => {
-  if (suppressEditorInput) return;
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.html = sanitizeHtml(textEditor.innerHTML);
-  renderPreview();
-  renderSlideList();
-  saveState();
-});
-
-textEditor.addEventListener("blur", () => {
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  const cleaned = sanitizeHtml(textEditor.innerHTML);
-  if (cleaned !== textEditor.innerHTML) {
-    suppressEditorInput = true;
-    textEditor.innerHTML = cleaned;
-    suppressEditorInput = false;
-  }
-  slide.html = cleaned;
-  saveState();
-});
-
-function applyFormat(command) {
-  textEditor.focus();
-  document.execCommand(command, false, null);
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.html = sanitizeHtml(textEditor.innerHTML);
-  renderPreview();
-  saveState();
-}
-
-formatBoldBtn.addEventListener("mousedown", (e) => {
-  e.preventDefault();
-  applyFormat("bold");
-});
-formatItalicBtn.addEventListener("mousedown", (e) => {
-  e.preventDefault();
-  applyFormat("italic");
-});
-formatClearBtn.addEventListener("mousedown", (e) => {
-  e.preventDefault();
-  textEditor.focus();
-  document.execCommand("removeFormat", false, null);
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.html = sanitizeHtml(textEditor.innerHTML);
-  renderPreview();
-  saveState();
-});
-
-textEditor.addEventListener("keydown", (event) => {
-  if (!(event.metaKey || event.ctrlKey)) return;
-  const k = event.key.toLowerCase();
-  if (k === "b") {
-    event.preventDefault();
-    applyFormat("bold");
-  } else if (k === "i") {
-    event.preventDefault();
-    applyFormat("italic");
-  }
-});
-
-textEditor.addEventListener("mouseup", selection.rememberSelection);
-textEditor.addEventListener("keyup", selection.rememberSelection);
-
 function commitTextEdit() {
   const slide = state.textOnly.slides[state.textOnly.activePage];
   slide.html = sanitizeHtml(textEditor.innerHTML);
@@ -392,59 +330,26 @@ function commitTextEdit() {
   saveState();
 }
 
-fontSizeSlider.addEventListener("input", () => {
-  const next = Number(fontSizeSlider.value);
-  if (!Number.isFinite(next)) return;
-  fontSizeValue.textContent = `${next}px`;
-  fontSizeValue.classList.remove("is-auto");
-});
-
-fontSizeSlider.addEventListener("change", () => {
-  const next = Number(fontSizeSlider.value);
-  if (!Number.isFinite(next)) return;
-  textEditor.focus();
-  selection.restoreSelection();
-  if (selection.wrapSelectionWithStyle({ "font-size": `${next}px` })) {
-    commitTextEdit();
-  }
-});
-
-fontSizeAutoBtn.addEventListener("mousedown", (e) => e.preventDefault());
-fontSizeAutoBtn.addEventListener("click", () => {
-  textEditor.focus();
-  selection.restoreSelection();
-  if (selection.clearStylePropFromSelection("font-size")) {
-    commitTextEdit();
-  }
-});
-
-fontFamilySelect.addEventListener("mousedown", selection.rememberSelection);
-fontFamilySelect.addEventListener("change", () => {
-  const key = fontFamilySelect.value;
-  textEditor.focus();
-  selection.restoreSelection();
-  let changed = false;
-  if (!key) {
-    changed = selection.clearStylePropFromSelection("font-family");
-  } else if (FONT_FAMILIES[key]) {
-    changed = selection.wrapSelectionWithStyle({ "font-family": FONT_FAMILIES[key] });
-  }
-  if (changed) commitTextEdit();
-  fontFamilySelect.value = "";
-});
-
-headerLeftInput.addEventListener("input", () => {
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.headerLeft = headerLeftInput.value;
-  renderPreview();
-  saveState();
-});
-
-headerRightInput.addEventListener("input", () => {
-  const slide = state.textOnly.slides[state.textOnly.activePage];
-  slide.headerRight = headerRightInput.value;
-  renderPreview();
-  saveState();
+attachTextEditorHandlers({
+  FONT_FAMILIES,
+  commitTextEdit,
+  fontFamilySelect,
+  fontSizeAutoBtn,
+  fontSizeSlider,
+  fontSizeValue,
+  formatBoldBtn,
+  formatClearBtn,
+  formatItalicBtn,
+  headerLeftInput,
+  headerRightInput,
+  renderPreview,
+  renderSlideList,
+  sanitizeHtml,
+  saveState,
+  selection,
+  state,
+  suppressEditorInputRef: () => suppressEditorInput,
+  textEditor,
 });
 
 loadState().then(() => render());
